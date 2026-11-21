@@ -38,19 +38,19 @@ module tb_top;
     logic        s_axi_awvalid;
     logic        s_axi_awready;
     logic [31:0] s_axi_wdata;
-    logic [3:0]  s_axi_wstrb;
+    logic [3:0]  s_axi_wstrb;   // 字节使能
     logic        s_axi_wvalid;
     logic        s_axi_wready;
-    logic [1:0]  s_axi_bresp;
-    logic        s_axi_bvalid;
-    logic        s_axi_bready;
+    logic [1:0]  s_axi_bresp;   // 从机：  写响应码
+    logic        s_axi_bvalid;  // 从机："我有写响应"
+    logic        s_axi_bready;  // 主机："我能接收写响应"
     logic [7:0]  s_axi_araddr;
     logic        s_axi_arvalid;
     logic        s_axi_arready;
     logic [31:0] s_axi_rdata;
-    logic [1:0]  s_axi_rresp;
-    logic        s_axi_rvalid;
-    logic        s_axi_rready;
+    logic [1:0]  s_axi_rresp;   // 从机： 读响应
+    logic        s_axi_rvalid;  // 从机："我有读数据"
+    logic        s_axi_rready;  // 主机："我能接收读数据"
 
     // ".*" 表示按名字自动连接同名端口；dut 为被测从设备，chk 为协议检查器
     axi4lite_slave   dut (.*);
@@ -112,7 +112,7 @@ module tb_top;
         // 上升沿检查是否成交（bvalid && bready），成交才退出循环。
         // 这段专门制造 "bvalid=1 且 bready=0" 的停顿拍——从设备的
         // BVALID 能否在停顿期间保持稳定，靠这种场景考验。
-        forever begin
+        forever begin  // fover 只能靠 break或者$finish 退出循环
             @(negedge aclk); s_axi_bready = ($urandom_range(0, 3) != 0);
             @(posedge aclk);
             if (s_axi_bvalid && s_axi_bready) break;
@@ -136,7 +136,7 @@ module tb_top;
         // 随机背压地收取 R 数据；data 必须在"成交沿"（rvalid && rready）
         // 采样——这是唯一保证有效的读数据时刻
         forever begin
-            @(negedge aclk); s_axi_rready = ($urandom_range(0, 3) != 0);
+            @(negedge aclk); s_axi_rready = ($urandom_range(0, 3) != 0); // 随机背压
             @(posedge aclk);
             if (s_axi_rvalid && s_axi_rready) begin
                 data = s_axi_rdata;
@@ -159,7 +159,7 @@ module tb_top;
 
         // 保持复位 6 拍，在下降沿释放（避免在时钟边沿附近改动复位造成竞争）
         repeat (6) @(negedge aclk);
-        aresetn = 1'b1;
+        aresetn = 1'b1;   // 低有效复位
         repeat (2) @(negedge aclk);
 
         // 随机交易循环：每笔随机决定 读/写、目标寄存器、数据、字节使能
