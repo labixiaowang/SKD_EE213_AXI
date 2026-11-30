@@ -20,24 +20,24 @@ module axi4lite_slave (
     // ---- AW 通道：写地址（主设备发，本模块收）----
     input  wire [7:0]  s_axi_awaddr,   // 写地址（字节编址）
     input  wire        s_axi_awvalid,  // 主设备：地址有效
-    output wire        s_axi_awready,  // 本模块：可以接收地址
+    output wire        s_axi_awready,  // 从设备：可以接收地址
     // ---- W 通道：写数据（主设备发，本模块收）----
     input  wire [31:0] s_axi_wdata,    // 写数据
     input  wire [3:0]  s_axi_wstrb,    // 字节使能（哪几个字节真正写入）
     input  wire        s_axi_wvalid,   // 主设备：数据有效
-    output wire        s_axi_wready,   // 本模块：可以接收数据
-    // ---- B 通道：写响应（本模块发，主设备收）----
+    output wire        s_axi_wready,   // 从设备：可以接收数据
+    // ---- B 通道：写响应（从设备发，主设备收）----
     output reg  [1:0]  s_axi_bresp,    // 响应码，本设计恒为 2'b00 (OKAY)
-    output reg         s_axi_bvalid,   // 本模块：响应有效
+    output reg         s_axi_bvalid,   // 从设备：响应有效
     input  wire        s_axi_bready,   // 主设备：可以接收响应
     // ---- AR 通道：读地址（主设备发，本模块收）----
     input  wire [7:0]  s_axi_araddr,   // 读地址
     input  wire        s_axi_arvalid,  // 主设备：地址有效
-    output wire        s_axi_arready,  // 本模块：可以接收地址
-    // ---- R 通道：读数据（本模块发，主设备收）----
+    output wire        s_axi_arready,  // 从设备：可以接收地址
+    // ---- R 通道：读数据（从设备发，主设备收）----
     output reg  [31:0] s_axi_rdata,    // 读数据
     output reg  [1:0]  s_axi_rresp,    // 响应码，本设计恒为 2'b00 (OKAY)
-    output reg         s_axi_rvalid,   // 本模块：数据有效
+    output reg         s_axi_rvalid,   // 从设备：数据有效
     input  wire        s_axi_rready    // 主设备：可以接收数据
 );
 
@@ -56,7 +56,7 @@ module axi4lite_slave (
     //   aw_pending=1 表示"地址已收到，存在 aw_addr_q，还没被用掉"
     //   w_pending =1 表示"数据已收到，存在 w_data_q/w_strb_q，还没被用掉"
     // -------------------------------------------------------------------------
-    reg        aw_pending;
+    reg        aw_pending;  // 说明aw_addr_q里面是否保存着一份尚未处理的有效地址
     reg [7:0]  aw_addr_q;
     reg        w_pending;
     reg [31:0] w_data_q;
@@ -64,7 +64,6 @@ module axi4lite_slave (
 
     // -------------------------------------------------------------------------
     // LFSR（线性反馈移位寄存器）：产生确定性的伪随机序列
-    //
     // 每拍全体左移一位，最低位补入反馈比特 lfsr_fb。
     // 抽头 15/13/12/10 对应本原多项式 x^16+x^14+x^13+x^11+1，
     // 保证从任何非零种子出发可遍历全部 2^16-1=65535 个非零状态才重复。

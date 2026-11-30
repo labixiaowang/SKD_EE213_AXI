@@ -1,5 +1,4 @@
 # 个人工作目录
 /Work/
-
 # Verilator 仿真构建产物
-12-AXI协议验证/build/
+#12-AXI协议验证/build/
